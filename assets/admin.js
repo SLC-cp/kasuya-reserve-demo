@@ -100,7 +100,8 @@
       + rows.map(function (b) {
         var conf = confirmedText(b);
         return '<tr><td class="nowrap">' + receivedText(b.createdAt) + '</td>'
-          + '<td class="nowrap">' + escapeHtml(wishText(b)) + '</td>'
+          + '<td class="nowrap">' + escapeHtml(wishText(b))
+          + (b.message && b.message.trim() ? ' <span class="tag memo">メモ</span>' : '') + '</td>'
           + '<td class="nowrap">' + (conf ? '<strong>' + escapeHtml(conf) + '</strong>' : '<span style="color:#b0b7bf">未定</span>') + '</td>'
           + '<td class="nowrap">' + escapeHtml(b.name) + '</td>'
           + '<td class="nowrap">' + (b.visitType.indexOf('初') === 0 ? '<span class="tag first">初診</span>' : '<span class="tag repeat">再診</span>') + '</td>'
@@ -127,7 +128,8 @@
       html += '<tr data-id="' + b.id + '">'
         + '<td class="nowrap">' + receivedText(b.createdAt) + '</td>'
         + '<td class="nowrap"><button type="button" class="btn-s gray js-detail">' + b.id + '</button></td>'
-        + '<td class="nowrap">' + escapeHtml(wishText(b)) + '</td>'
+        + '<td class="nowrap">' + escapeHtml(wishText(b))
+        + (b.message && b.message.trim() ? ' <span class="tag memo">メモ</span>' : '') + '</td>'
         + '<td class="nowrap">' + (conf
             ? '<strong>' + escapeHtml(conf) + '</strong>'
             : '<span style="color:#b0b7bf">未定</span>') + '</td>'
@@ -141,17 +143,37 @@
         + (b.status !== 'cancelled' ? '<button type="button" class="btn-s gray js-cancel">キャンセル</button>' : '')
         + '</td></tr>';
 
-      // 確定時刻の入力欄
+      // 確定時刻の入力欄。日時を決めるのに要る情報をここに揃える
       if (confirmingId === b.id) {
         var def = defaultConfirmTime(b);
+        var hasMemo = !!(b.message && b.message.trim());
         html += '<tr class="confirm-row" data-cid="' + b.id + '"><td colspan="' + COLS + '">'
           + '<div class="confirm-edit">'
+
+          + '<div class="ce-info"><dl>'
+          + '<dt>ご希望</dt><dd>' + escapeHtml(wishText(b))
+          + (b.anytime ? ' <span class="tag anytime-tag">時間の指定なし</span>' : '') + '</dd>'
+          + '<dt>ご来院区分</dt><dd>' + escapeHtml(b.visitType) + '</dd>'
+          + '<dt>ご相談内容</dt><dd>' + (b.menu
+              ? '<strong>' + escapeHtml(b.menu) + '</strong>'
+              : '<span class="none">（未選択）</span>') + '</dd>'
+          + '<dt>ご要望・メモ</dt><dd>'
+          + (hasMemo
+              ? '<div class="ce-memo">' + escapeHtml(b.message).replace(/\n/g, '<br>') + '</div>'
+              : '<span class="none">（記載なし）</span>') + '</dd>'
+          + '</dl>'
+          + (b.anytime && hasMemo
+              ? '<p class="ce-alert">時間の指定はありませんが、メモに記載があります。時間のご希望が書かれていないかご確認ください。</p>'
+              : '')
+          + '</div>'
+
+          + '<div class="ce-form">'
           + '<strong>来院日時を確定します</strong>'
-          + '<span class="wish">ご希望：' + escapeHtml(wishText(b)) + '</span>'
           + '<input type="date" class="js-cdate" value="' + def[0] + '">'
           + '<input type="time" class="js-ctime" value="' + def[1] + '" step="300">'
           + '<button type="button" class="btn-s solid js-cok">この日時で確定</button>'
           + '<button type="button" class="btn-s gray js-ccancel">やめる</button>'
+          + '</div>'
           + '<p class="note">確定した日時は一覧に残り、本番ではこの日時を入れた確定のご連絡（メール／SMS）が患者さんに届きます。</p>'
           + '</div></td></tr>';
       }
@@ -424,7 +446,8 @@
       { date: d3, slot: null, time1: null, time2: null, anytime: true, confirmedAt: null,
         mode: 'day', visitType: '初めて（初診）',
         name: '佐藤　美咲', kana: 'サトウ　ミサキ', tel: '080-9876-5432', email: 'misaki@example.com',
-        birth: '1991-11-03', menu: 'むし歯・歯の痛み', message: '昨日から痛みがあります。なるべく早く診ていただきたいです。' }
+        birth: '1991-11-03', menu: 'むし歯・歯の痛み',
+        message: '昨日から右下の奥歯が痛みます。仕事の都合で、できれば午前中にお願いしたいです。' }
     ];
     samples.forEach(function (s) { S.addBooking(s); });
     data = S.load();
