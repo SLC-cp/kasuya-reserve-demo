@@ -9,6 +9,7 @@
   var viewMonth = S.today();
   var filter = 'all';
   var openRow = null;
+  var confirmingId = null;   // 確定時刻を入力中の予約
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -25,9 +26,26 @@
     });
   }
 
-  function whenText(b) {
-    if (b.slot) return S.formatJp(b.date) + ' ' + b.slot + '〜';
-    return S.formatJp(b.date) + ' ' + (b.period || '');
+  /* 患者が申し込んだ内容（あくまで希望） */
+  function wishText(b) {
+    if (b.slot) return S.formatJp(b.date) + '　' + b.slot + '〜';
+    if (b.anytime) return S.formatJp(b.date) + '　時間おまかせ';
+    var t = '第1希望 ' + (b.time1 || '—');
+    if (b.time2) t += '／第2希望 ' + b.time2;
+    return S.formatJp(b.date) + '　' + t;
+  }
+
+  /* 医院が確定した日時。確定するまでは空 */
+  function confirmedText(b) {
+    if (!b.confirmedAt) return '';
+    var p = b.confirmedAt.split(' ');
+    return S.formatJp(p[0]) + '　' + p[1] + '〜';
+  }
+
+  /* 確定時刻の初期値（第1希望、B案は選ばれた枠） */
+  function defaultConfirmTime(b) {
+    if (b.confirmedAt) return b.confirmedAt.split(' ');
+    return [b.date, b.slot || b.time1 || data.settings.amStart];
   }
 
   function statusTag(st) {
@@ -78,11 +96,13 @@
       return;
     }
     $('recentTable').innerHTML =
-      '<thead><tr><th>受付</th><th>希望日時</th><th>お名前</th><th>区分</th><th>状態</th></tr></thead><tbody>'
+      '<thead><tr><th>受付</th><th>ご希望</th><th>確定日時</th><th>お名前</th><th>区分</th><th>状態</th></tr></thead><tbody>'
       + rows.map(function (b) {
+        var conf = confirmedText(b);
         return '<tr><td class="nowrap">' + receivedText(b.createdAt) + '</td>'
-          + '<td class="nowrap">' + escapeHtml(whenText(b)) + '</td>'
-          + '<td>' + escapeHtml(b.name) + '</td>'
+          + '<td class="nowrap">' + escapeHtml(wishText(b)) + '</td>'
+          + '<td class="nowrap">' + (conf ? '<strong>' + escapeHtml(conf) + '</strong>' : '<span style="color:#b0b7bf">未定</span>') + '</td>'
+          + '<td class="nowrap">' + escapeHtml(b.name) + '</td>'
           + '<td class="nowrap">' + (b.visitType.indexOf('初') === 0 ? '<span class="tag first">初診</span>' : '<span class="tag repeat">再診</span>') + '</td>'
           + '<td class="nowrap">' + statusTag(b.status) + '</td></tr>';
       }).join('') + '</tbody>';
@@ -98,30 +118,50 @@
       return;
     }
 
-    var html = '<thead><tr><th>受付</th><th>受付番号</th><th>希望日時</th><th>お名前</th><th>区分</th>'
+    var COLS = 9;
+    var html = '<thead><tr><th>受付</th><th>受付番号</th><th>ご希望</th><th>確定日時</th><th>お名前</th><th>区分</th>'
       + '<th>連絡先</th><th>状態</th><th>操作</th></tr></thead><tbody>';
 
     rows.forEach(function (b) {
+      var conf = confirmedText(b);
       html += '<tr data-id="' + b.id + '">'
         + '<td class="nowrap">' + receivedText(b.createdAt) + '</td>'
         + '<td class="nowrap"><button type="button" class="btn-s gray js-detail">' + b.id + '</button></td>'
-        + '<td class="nowrap">' + escapeHtml(whenText(b)) + '</td>'
-        + '<td>' + escapeHtml(b.name) + '<br><small style="color:#6b7280">' + escapeHtml(b.kana) + '</small></td>'
+        + '<td class="nowrap">' + escapeHtml(wishText(b)) + '</td>'
+        + '<td class="nowrap">' + (conf
+            ? '<strong>' + escapeHtml(conf) + '</strong>'
+            : '<span style="color:#b0b7bf">未定</span>') + '</td>'
+        + '<td class="nowrap">' + escapeHtml(b.name) + '<br><small style="color:#6b7280">' + escapeHtml(b.kana) + '</small></td>'
         + '<td class="nowrap">' + (b.visitType.indexOf('初') === 0 ? '<span class="tag first">初診</span>' : '<span class="tag repeat">再診</span>') + '</td>'
         + '<td class="nowrap"><a href="tel:' + escapeHtml(b.tel) + '">' + escapeHtml(b.tel) + '</a>'
         + (b.email ? '<br><small style="color:#6b7280">' + escapeHtml(b.email) + '</small>' : '') + '</td>'
         + '<td class="nowrap">' + statusTag(b.status) + '</td>'
         + '<td class="nowrap">'
-        + (b.status !== 'confirmed' ? '<button type="button" class="btn-s solid js-confirm">確定にする</button> ' : '')
+        + (b.status !== 'confirmed' ? '<button type="button" class="btn-s solid js-confirm">確定にする</button> ' : '<button type="button" class="btn-s js-confirm">日時を変更</button> ')
         + (b.status !== 'cancelled' ? '<button type="button" class="btn-s gray js-cancel">キャンセル</button>' : '')
         + '</td></tr>';
 
+      // 確定時刻の入力欄
+      if (confirmingId === b.id) {
+        var def = defaultConfirmTime(b);
+        html += '<tr class="confirm-row" data-cid="' + b.id + '"><td colspan="' + COLS + '">'
+          + '<div class="confirm-edit">'
+          + '<strong>来院日時を確定します</strong>'
+          + '<span class="wish">ご希望：' + escapeHtml(wishText(b)) + '</span>'
+          + '<input type="date" class="js-cdate" value="' + def[0] + '">'
+          + '<input type="time" class="js-ctime" value="' + def[1] + '" step="300">'
+          + '<button type="button" class="btn-s solid js-cok">この日時で確定</button>'
+          + '<button type="button" class="btn-s gray js-ccancel">やめる</button>'
+          + '<p class="note">確定した日時は一覧に残り、本番ではこの日時を入れた確定のご連絡（メール／SMS）が患者さんに届きます。</p>'
+          + '</div></td></tr>';
+      }
+
       if (openRow === b.id) {
-        html += '<tr class="detail-row"><td colspan="8"><dl>'
+        html += '<tr class="detail-row"><td colspan="' + COLS + '"><dl>'
           + '<dt>ご相談内容</dt><dd>' + escapeHtml(b.menu || '（未選択）') + '</dd>'
           + '<dt>生年月日</dt><dd>' + escapeHtml(b.birth || '（未入力）') + '</dd>'
           + '<dt>ご要望</dt><dd>' + escapeHtml(b.message || '（未入力）') + '</dd>'
-          + '<dt>申込方式</dt><dd>' + (b.mode === 'slot' ? 'B案（時間枠を選択）' : 'A案（日にち＋時間帯）') + '</dd>'
+          + '<dt>申込方式</dt><dd>' + (b.mode === 'slot' ? 'B案（時間枠を選択）' : 'A案（日にち＋希望時間）') + '</dd>'
           + '</dl></td></tr>';
       }
     });
@@ -136,19 +176,59 @@
         renderList();
       });
       var c = tr.querySelector('.js-confirm');
-      if (c) c.addEventListener('click', function () { setStatus(id, 'confirmed'); });
+      if (c) c.addEventListener('click', function () {
+        confirmingId = (confirmingId === id) ? null : id;
+        renderList();
+      });
       var x = tr.querySelector('.js-cancel');
       if (x) x.addEventListener('click', function () { setStatus(id, 'cancelled'); });
     });
+
+    var box = $('listTable').querySelector('.confirm-row');
+    if (box) {
+      var cid = box.dataset.cid;
+      box.querySelector('.js-ccancel').addEventListener('click', function () {
+        confirmingId = null;
+        renderList();
+      });
+      box.querySelector('.js-cok').addEventListener('click', function () {
+        var d = box.querySelector('.js-cdate').value;
+        var t = box.querySelector('.js-ctime').value;
+        if (!d || !t) { toast('日付と時刻を入れてください'); return; }
+        confirmBooking(cid, d + ' ' + t);
+      });
+    }
+  }
+
+  function confirmBooking(id, when) {
+    data = S.load();
+    data.bookings.forEach(function (b) {
+      if (b.id === id) {
+        b.confirmedAt = when;
+        b.date = when.split(' ')[0];   // 日付が変わった場合も追従させる
+        b.status = 'confirmed';
+      }
+    });
+    S.save(data);
+    confirmingId = null;
+    renderList();
+    renderDash();
+    toast('来院日時を確定しました（本番ではこの日時で確定のご連絡が届きます）');
   }
 
   function setStatus(id, st) {
     data = S.load();
-    data.bookings.forEach(function (b) { if (b.id === id) b.status = st; });
+    data.bookings.forEach(function (b) {
+      if (b.id === id) {
+        b.status = st;
+        if (st === 'cancelled') b.confirmedAt = null;
+      }
+    });
     S.save(data);
+    confirmingId = null;
     renderList();
     renderDash();
-    toast(st === 'confirmed' ? '確定にしました（本番ではここで確定の連絡を送れます）' : 'キャンセルにしました');
+    toast('キャンセルにしました');
   }
 
   $('filterStatus').addEventListener('change', function () {
@@ -332,14 +412,17 @@
     var d3 = nextOpen(S.addDays(S.parseYmd(d2), 1));
 
     var samples = [
-      { date: d1, slot: null, period: '午前（09:30〜12:30）', mode: 'day', visitType: '初めて（初診）',
+      { date: d1, slot: null, time1: '10:00', time2: '10:30', anytime: false, confirmedAt: null,
+        mode: 'day', visitType: '初めて（初診）',
         name: '山田　花子', kana: 'ヤマダ　ハナコ', tel: '090-1234-5678', email: 'hanako@example.com',
         birth: '1978-04-12', menu: 'インプラントの相談',
         message: '右下の奥歯を失ってそのままにしています。費用もあわせて相談したいです。' },
-      { date: d2, slot: '14:00', period: null, mode: 'slot', visitType: '2回目以降（再診）',
+      { date: d2, slot: '14:00', time1: null, time2: null, anytime: false, confirmedAt: null,
+        mode: 'slot', visitType: '2回目以降（再診）',
         name: '鈴木　一郎', kana: 'スズキ　イチロウ', tel: '052-000-1111', email: '',
         birth: '', menu: 'クリーニング・定期検診', message: '' },
-      { date: d3, slot: null, period: 'どちらでも可', mode: 'day', visitType: '初めて（初診）',
+      { date: d3, slot: null, time1: null, time2: null, anytime: true, confirmedAt: null,
+        mode: 'day', visitType: '初めて（初診）',
         name: '佐藤　美咲', kana: 'サトウ　ミサキ', tel: '080-9876-5432', email: 'misaki@example.com',
         birth: '1991-11-03', menu: 'むし歯・歯の痛み', message: '昨日から痛みがあります。なるべく早く診ていただきたいです。' }
     ];

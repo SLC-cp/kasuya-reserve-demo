@@ -288,6 +288,27 @@ table.cal td.empty { background: #f7f9fb; }
 .slot.is-sel { background: var(--blue); color: #fff; border-color: var(--blue); }
 .slot.is-sel small { color: #d6ecfb; }
 
+.wish-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-bottom: 14px; }
+.wish-grid select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #b9c4ce;
+  font-family: var(--font);
+  font-size: 16px;
+  background: #fff;
+  color: var(--ink);
+}
+.wish-grid select:disabled { background: #f0f2f4; color: #9aa4ae; }
+.anytime {
+  display: inline-block;
+  border: 2px solid var(--line);
+  padding: 10px 16px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.anytime input { margin-right: 6px; }
+.anytime:has(input:checked) { border-color: var(--blue); background: var(--blue-pale); }
+
 .period-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 16px; }
 .period-pick label {
   border: 2px solid var(--line);
@@ -430,6 +451,8 @@ table.data th { background: #eef2f6; white-space: nowrap; font-size: 13px; }
 table.data tbody tr:hover { background: #fafcfe; }
 table.data td.nowrap { white-space: nowrap; }
 .tbl-scroll { overflow-x: auto; }
+/* 列が増えても詰まって折り返さないよう、狭いときは横スクロールにする */
+.tbl-scroll table.data { min-width: 1020px; }
 
 .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 2px; white-space: nowrap; }
 .tag.new { background: #ffe9d9; color: #c24b00; }
@@ -480,6 +503,16 @@ table.data td.nowrap { white-space: nowrap; }
   opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 50;
 }
 .toast.show { opacity: 1; }
+
+.confirm-row td { background: #fff8e6; }
+.confirm-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.confirm-edit strong { font-size: 15px; }
+.confirm-edit .wish { font-size: 13px; color: var(--gray); }
+.confirm-edit input[type="date"],
+.confirm-edit input[type="time"] {
+  padding: 7px 10px; border: 1px solid #b9c4ce; font-family: var(--font); font-size: 15px; background: #fff;
+}
+.confirm-edit .note { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--gray); }
 
 .detail-row td { background: #fbfdff; }
 .detail-row dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 14px; }

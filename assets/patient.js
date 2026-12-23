@@ -8,14 +8,14 @@
   var data = S.load();
   var mode = data.settings.mode;      // 'day' | 'slot'
   var viewMonth = S.today();          // 表示中の月
-  var picked = { date: null, slot: null, period: null };
+  var picked = { date: null, slot: null, time1: null, time2: null, anytime: false };
   var entry = null;                   // 入力内容
 
   var $ = function (id) { return document.getElementById(id); };
 
   var HINTS = {
-    day: 'A案は EPARK と同じ粒度です。医院は「○△×」を日ごとに決めるだけで、時間枠の在庫は持ちません。希望の時間帯は患者が選び、最終的な時間は医院が電話で調整します。',
-    slot: 'B案は時間枠まで患者が選びます。残り枠が自動で減り、同じ枠は定員（デモでは2名）までしか受け付けません。そのぶん医院側で枠の設定と管理が必要になります。'
+    day: 'A案は枠の在庫を持ちません。希望の時間は30分刻みで選べますが、埋まっていても表示は変わらず、同じ時間に複数の申し込みが入ることがあります。最終的な時間は医院が電話で調整して確定します。',
+    slot: 'B案は時間枠まで患者が選びます。残り枠が自動で減り、同じ枠は定員（デモでは2名）までしか受け付けません。申し込みの時点で重複しないかわりに、医院側で枠の設定と管理が必要になります。'
   };
 
   /* --------------------------- 案の切り替え --------------------------- */
@@ -26,7 +26,7 @@
     $('tab-day').setAttribute('aria-selected', String(m === 'day'));
     $('tab-slot').setAttribute('aria-selected', String(m === 'slot'));
     $('modeHint').textContent = HINTS[m];
-    picked = { date: null, slot: null, period: null };
+    picked = { date: null, slot: null, time1: null, time2: null, anytime: false };
     $('periodArea').classList.add('hide');
     $('slotArea').classList.add('hide');
     renderCalendar();
@@ -101,14 +101,16 @@
   function pickDate(key) {
     picked.date = key;
     picked.slot = null;
-    picked.period = null;
+    picked.time1 = null;
+    picked.time2 = null;
+    picked.anytime = false;
     renderCalendar();
 
     if (mode === 'day') {
       $('slotArea').classList.add('hide');
       $('periodArea').classList.remove('hide');
-      $('periodTtl').textContent = S.formatJp(key) + '　ご希望の時間帯';
-      Array.prototype.forEach.call(document.getElementsByName('period'), function (r) { r.checked = false; });
+      $('periodTtl').textContent = S.formatJp(key) + '　ご希望の時間';
+      renderWishTimes(key);
       $('periodErr').style.display = 'none';
       $('periodArea').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } else {
@@ -150,26 +152,64 @@
     });
   }
 
-  Array.prototype.forEach.call(document.getElementsByName('period'), function (r) {
-    r.addEventListener('change', function () {
-      picked.period = r.value;
-      $('periodErr').style.display = 'none';
-      updateNext();
+  /* A案の希望時刻。B案と違い在庫は見ないので、その日の診療時間をそのまま並べる */
+  function renderWishTimes(key) {
+    var times = S.slotsOf(key, data.settings);
+    var opt1 = '<option value="">選択してください</option>';
+    var opt2 = '<option value="">特になし</option>';
+    times.forEach(function (t) {
+      opt1 += '<option value="' + t + '">' + t + '</option>';
+      opt2 += '<option value="' + t + '">' + t + '</option>';
     });
+    $('time1').innerHTML = opt1;
+    $('time2').innerHTML = opt2;
+    $('time1').disabled = false;
+    $('time2').disabled = false;
+    $('anytime').checked = false;
+  }
+
+  $('time1').addEventListener('change', function () {
+    picked.time1 = this.value || null;
+    $('periodErr').style.display = 'none';
+    updateNext();
   });
+  $('time2').addEventListener('change', function () {
+    picked.time2 = this.value || null;
+    updateNext();
+  });
+  $('anytime').addEventListener('change', function () {
+    picked.anytime = this.checked;
+    $('time1').disabled = this.checked;
+    $('time2').disabled = this.checked;
+    if (this.checked) {
+      $('time1').value = '';
+      $('time2').value = '';
+      picked.time1 = null;
+      picked.time2 = null;
+      $('periodErr').style.display = 'none';
+    }
+    updateNext();
+  });
+
+  function wishText() {
+    if (picked.anytime) return '時間はおまかせ';
+    if (!picked.time1) return '';
+    return '第1希望 ' + picked.time1 + (picked.time2 ? '／第2希望 ' + picked.time2 : '');
+  }
 
   function pickedText() {
     if (!picked.date) return '';
-    if (mode === 'day') return S.formatJp(picked.date) + '　' + (picked.period || '');
+    if (mode === 'day') return S.formatJp(picked.date) + '　' + wishText();
     return S.formatJp(picked.date) + '　' + (picked.slot || '') + '〜';
   }
 
   function updateNext() {
-    var ok = !!picked.date && (mode === 'day' ? !!picked.period : !!picked.slot);
+    var timeOk = mode === 'day' ? (picked.anytime || !!picked.time1) : !!picked.slot;
+    var ok = !!picked.date && timeOk;
     $('toStep2').disabled = !ok;
     $('pickedLabel').textContent = ok
       ? 'ご希望日時：' + pickedText()
-      : (picked.date ? (mode === 'day' ? '時間帯をお選びください' : 'ご希望の時間をお選びください') : 'まずカレンダーから日にちを選んでください');
+      : (picked.date ? 'ご希望の時間をお選びください' : 'まずカレンダーから日にちを選んでください');
   }
 
   /* --------------------------- 画面の切り替え --------------------------- */
@@ -216,7 +256,10 @@
     entry = {
       date: picked.date,
       slot: mode === 'slot' ? picked.slot : null,
-      period: mode === 'day' ? picked.period : null,
+      time1: mode === 'day' ? picked.time1 : null,
+      time2: mode === 'day' ? picked.time2 : null,
+      anytime: mode === 'day' ? picked.anytime : false,
+      confirmedAt: null,   // 医院が確定した時刻。確定するまで null
       mode: mode,
       visitType: document.querySelector('input[name="visitType"]:checked').value,
       name: $('name').value.trim(),
@@ -261,7 +304,7 @@
   });
 
   $('again').addEventListener('click', function () {
-    picked = { date: null, slot: null, period: null };
+    picked = { date: null, slot: null, time1: null, time2: null, anytime: false };
     $('rsvForm').reset();
     $('periodArea').classList.add('hide');
     $('slotArea').classList.add('hide');

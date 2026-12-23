@@ -87,15 +87,24 @@
       <span>木曜は手術日のため一般診療は休診／日曜・祝日は休診</span>
     </div>
 
-    <!-- A案：午前・午後の希望 -->
+    <!-- A案：希望時刻（枠の在庫は持たない） -->
     <div id="periodArea" class="hide">
-      <h3 class="sub" id="periodTtl">ご希望の時間帯</h3>
-      <div class="period-pick">
-        <label><input type="radio" name="period" value="午前（09:30〜12:30）">午前<small>09:30〜12:30</small></label>
-        <label><input type="radio" name="period" value="午後（14:00〜19:00）">午後<small>14:00〜19:00　※土曜は17:00まで</small></label>
-        <label><input type="radio" name="period" value="どちらでも可">どちらでも可<small>医院からご提案します</small></label>
+      <h3 class="sub" id="periodTtl">ご希望の時間</h3>
+      <p class="lead" style="margin:0 0 12px">
+        ご希望の時間をお選びください。混み合っている場合はご希望に沿えないことがあり、その際は医院からご相談のお電話をいたします。
+      </p>
+      <div class="wish-grid">
+        <div class="fld" style="margin-bottom:0">
+          <label class="ttl" for="time1">第1希望<span class="req">必須</span></label>
+          <select id="time1"></select>
+        </div>
+        <div class="fld" style="margin-bottom:0">
+          <label class="ttl" for="time2">第2希望<span class="opt">任意</span></label>
+          <select id="time2"></select>
+        </div>
       </div>
-      <p class="err" id="periodErr">ご希望の時間帯を選んでください。</p>
+      <label class="anytime"><input type="checkbox" id="anytime">この日であれば時間はおまかせします</label>
+      <p class="err" id="periodErr">ご希望の時間をお選びください。</p>
     </div>
 
     <!-- B案：時間枠 -->
