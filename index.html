@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>WEB予約 デモ｜かすや歯科医院（確認用）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="demo-bar">
+  <strong>確認用デモ</strong>　これは公開前の動作確認用のページです。本番サイトではありません。
+</div>
+
+<header class="hd">
+  <div class="hd-inner">
+    <a class="hd-logo" href="index.html">
+      <span class="hd-mark">K</span>
+      <span class="hd-name">かすや歯科医院<small>KASUYA DENTAL CLINIC</small></span>
+    </a>
+    <div class="hd-right">
+      <a class="hd-tel" href="tel:0528513788">052-851-3788</a>
+      <a class="btn-pill" href="patient.html">WEB予約</a>
+    </div>
+  </div>
+</header>
+
+<div class="hero">
+  <h1>サイト上での予約受付　デモ</h1>
+  <p>患者さんから見える画面と、医院側の管理画面をひととおり触れるようにしたものです。</p>
+</div>
+
+<div class="wrap">
+
+  <div class="entry">
+    <a href="patient.html">
+      <span class="ic">🦷</span>
+      <h2>患者さんから見える画面</h2>
+      <p>カレンダーで日にちを選び、申し込みまで進めます。A案・B案を切り替えて見比べられます。</p>
+    </a>
+    <a href="admin.html" class="adm-entry">
+      <span class="ic">🗂</span>
+      <h2>医院側の管理画面</h2>
+      <p>届いた申し込みの確認、受付状況（○△×）の変更、休診日や診療時間の設定ができます。</p>
+    </a>
+  </div>
+
+  <p class="lead">
+    2つの画面はつながっています。患者側で申し込むと管理画面に届き、管理画面で「×」にした日は患者側で選べなくなります。
+    実際に両方を行き来して確かめてください。
+  </p>
+
+  <h2 class="sec">2つの案を比べられるようにしています</h2>
+  <p class="lead">
+    「予約をサイトで受ける」といっても、どこまで受けるかで作りも医院側の手間も変わります。
+    今回は2つの案を用意しました。患者画面の上部のタブで切り替わります。
+  </p>
+
+  <div class="tbl-scroll">
+  <table class="plain">
+    <tr>
+      <th style="width:22%"></th>
+      <th>A案　日にちで申し込む</th>
+      <th>B案　時間枠まで選ぶ</th>
+    </tr>
+    <tr>
+      <th>患者がすること</th>
+      <td>日にちと「午前／午後」を選んで申し込む</td>
+      <td>日にちと「10:00」などの時間を選んで申し込む</td>
+    </tr>
+    <tr>
+      <th>カレンダーの表示</th>
+      <td>○受付中／△お問い合わせ／×受付不可</td>
+      <td>同じ表示に加えて、枠ごとの残り数が出る</td>
+    </tr>
+    <tr>
+      <th>医院側の手間</th>
+      <td>休診日の設定のみ。ふだんは何もしなくてよい</td>
+      <td>診療時間・1枠の長さ・同時に受けられる人数の設定が必要</td>
+    </tr>
+    <tr>
+      <th>重複の心配</th>
+      <td>なし（医院が電話で時間を決めるため）</td>
+      <td>サイト上の枠は自動で埋まるが、院内の予約帳とは別管理になる</td>
+    </tr>
+    <tr>
+      <th>予約の確定</th>
+      <td colspan="2">どちらも、医院からのご連絡をもって確定。送信した時点では確定しません</td>
+    </tr>
+  </table>
+  </div>
+
+  <h2 class="sec">今回のデモに入っているもの</h2>
+  <ul class="plain">
+    <li>日にちのカレンダー（休診曜日・祝日・臨時休診日を自動で受付不可にする）</li>
+    <li>祝日の自動判定（振替休日・国民の休日・春分秋分を含む。毎年の更新作業は不要）</li>
+    <li>申し込みフォーム（入力チェック・確認画面・完了画面）</li>
+    <li>医院側の予約一覧（未対応／確定済み／キャンセルの管理）</li>
+    <li>医院側の受付状況カレンダー（日付をクリックして ○△× を切り替え）</li>
+    <li>医院側の設定画面（休診曜日・診療時間・受付範囲・枠の長さ・同時受付人数・通知先）</li>
+  </ul>
+
+  <h2 class="sec">このデモに入っていないもの</h2>
+  <ul class="plain">
+    <li>メールの送信（本番では医院宛と患者宛の2通を送ります）</li>
+    <li>院内の予約帳・レセコンとの連動</li>
+    <li>いたずら送信の対策（本番では認証を入れます）</li>
+    <li>入力内容の保存先（このデモはお使いのブラウザの中だけに残ります。他の方には見えません）</li>
+  </ul>
+
+  <h2 class="sec">ご確認いただきたいこと</h2>
+  <ul class="plain">
+    <li>A案とB案、どちらの受け方が医院の運用に合いそうか</li>
+    <li>申し込みフォームの項目に、足したいもの・減らしたいものがあるか</li>
+    <li>申し込みが入ってから、どなたが、どのくらいの時間内にご連絡されるか</li>
+    <li>臨時休診の登録を医院側で行いたいか、こちらで対応するか</li>
+    <li>現在の「お問い合わせ」の受け口をどう残すか</li>
+  </ul>
+
+  <p class="lead" style="margin-top:34px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--gray)">
+    スマートフォンでもご確認いただけます。表示が崩れる、押しにくいといった点がありましたらお知らせください。
+  </p>
+
+</div>
+
+</body>
+</html>

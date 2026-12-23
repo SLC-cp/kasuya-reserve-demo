@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>WEB予約｜かすや歯科医院（確認用デモ）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="demo-bar">
+  <strong>確認用デモ</strong>　これは公開前の動作確認用の画面です。実際の予約は入りません。
+  <a href="index.html">デモの入口へ</a>
+  <a href="admin.html">医院側の管理画面を見る</a>
+</div>
+
+<!-- ============ ヘッダー（本サイトの見た目に合わせたもの） ============ -->
+<header class="hd">
+  <div class="hd-inner">
+    <a class="hd-logo" href="index.html">
+      <span class="hd-mark">K</span>
+      <span class="hd-name">かすや歯科医院<small>KASUYA DENTAL CLINIC</small></span>
+    </a>
+    <div class="hd-right">
+      <a class="hd-tel" href="tel:0528513788">052-851-3788</a>
+      <span class="swap-note"><a class="btn-pill" href="#rsv">WEB予約</a></span>
+    </div>
+  </div>
+</header>
+
+<div class="page-head">
+  <h1>WEB予約</h1>
+  <p>24時間受付　／　ご予約の確定は医院からのご連絡をもって完了します</p>
+</div>
+
+<div class="wrap" id="rsv">
+
+  <!-- ============ 案の切り替え（デモ用。本番では出しません） ============ -->
+  <div class="mode-tabs" role="tablist" aria-label="予約方式の切り替え">
+    <button type="button" role="tab" id="tab-day" aria-selected="true" data-mode="day">
+      A案：日にちで申し込む
+      <span>EPARKと同じ粒度。○△×だけ医院が管理</span>
+    </button>
+    <button type="button" role="tab" id="tab-slot" aria-selected="false" data-mode="slot">
+      B案：時間枠まで選ぶ
+      <span>10:00／10:30…の枠を患者が選ぶ</span>
+    </button>
+  </div>
+  <p class="mode-hint" id="modeHint"></p>
+
+  <!-- ============ ステップ ============ -->
+  <ol class="steps" id="steps">
+    <li class="is-now"><b>1</b>日時を選ぶ</li>
+    <li><b>2</b>お客様情報</li>
+    <li><b>3</b>内容の確認</li>
+    <li><b>4</b>送信完了</li>
+  </ol>
+
+  <!-- ============ STEP1 日時選択 ============ -->
+  <section id="step1">
+    <h2 class="sec">ご希望の日を選んでください</h2>
+
+    <div class="cal-head">
+      <button type="button" class="cal-nav" id="prevMonth" aria-label="前の月">‹</button>
+      <strong id="calLabel"></strong>
+      <button type="button" class="cal-nav" id="nextMonth" aria-label="次の月">›</button>
+    </div>
+
+    <table class="cal">
+      <thead>
+        <tr>
+          <th>月</th><th>火</th><th>水</th><th>木</th><th>金</th>
+          <th class="sat">土</th><th class="sun">日</th>
+        </tr>
+      </thead>
+      <tbody id="calBody"></tbody>
+    </table>
+
+    <div class="cal-legend">
+      <span class="ok"><b>○</b> 受付中</span>
+      <span class="few"><b>△</b> 残りわずか／お問い合わせ</span>
+      <span class="ng"><b>×</b> 受付不可</span>
+      <span>木曜は手術日のため一般診療は休診／日曜・祝日は休診</span>
+    </div>
+
+    <!-- A案：午前・午後の希望 -->
+    <div id="periodArea" class="hide">
+      <h3 class="sub" id="periodTtl">ご希望の時間帯</h3>
+      <div class="period-pick">
+        <label><input type="radio" name="period" value="午前（09:30〜12:30）">午前<small>09:30〜12:30</small></label>
+        <label><input type="radio" name="period" value="午後（14:00〜19:00）">午後<small>14:00〜19:00　※土曜は17:00まで</small></label>
+        <label><input type="radio" name="period" value="どちらでも可">どちらでも可<small>医院からご提案します</small></label>
+      </div>
+      <p class="err" id="periodErr">ご希望の時間帯を選んでください。</p>
+    </div>
+
+    <!-- B案：時間枠 -->
+    <div id="slotArea" class="hide">
+      <h3 class="sub" id="slotTtl">ご希望の時間を選んでください</h3>
+      <div id="slotWrap"></div>
+      <p class="err" id="slotErr">ご希望の時間を選んでください。</p>
+    </div>
+
+    <div class="submit-area">
+      <button type="button" class="btn-pill" id="toStep2" disabled>お客様情報の入力へ進む</button>
+      <p id="pickedLabel">まずカレンダーから日にちを選んでください</p>
+    </div>
+  </section>
+
+  <!-- ============ STEP2 入力 ============ -->
+  <section id="step2" class="hide">
+    <h2 class="sec">お客様情報のご入力</h2>
+    <p class="lead">ご希望日時：<strong id="pickedEcho"></strong>　<button type="button" class="btn-s gray" id="backTo1">日時を選び直す</button></p>
+
+    <form class="form-box" id="rsvForm" novalidate>
+      <div class="fld">
+        <label class="ttl">ご来院区分<span class="req">必須</span></label>
+        <div class="radios">
+          <label><input type="radio" name="visitType" value="初めて（初診）" checked>初めて（初診）</label>
+          <label><input type="radio" name="visitType" value="2回目以降（再診）">2回目以降（再診）</label>
+        </div>
+      </div>
+
+      <div class="fld" id="f-name">
+        <label class="ttl" for="name">お名前<span class="req">必須</span></label>
+        <input type="text" id="name" name="name" autocomplete="name" placeholder="粕谷　太郎">
+        <p class="err">お名前をご入力ください。</p>
+      </div>
+
+      <div class="fld" id="f-kana">
+        <label class="ttl" for="kana">フリガナ<span class="req">必須</span></label>
+        <input type="text" id="kana" name="kana" placeholder="カスヤ　タロウ">
+        <p class="err">フリガナをご入力ください。</p>
+      </div>
+
+      <div class="fld" id="f-tel">
+        <label class="ttl" for="tel">お電話番号<span class="req">必須</span></label>
+        <input type="tel" id="tel" name="tel" autocomplete="tel" placeholder="090-1234-5678" inputmode="tel">
+        <p class="note">ご予約の確定のご連絡に使用します。日中につながる番号をご入力ください。</p>
+        <p class="err">お電話番号を正しくご入力ください。</p>
+      </div>
+
+      <div class="fld" id="f-email">
+        <label class="ttl" for="email">メールアドレス<span class="opt">任意</span></label>
+        <input type="email" id="email" name="email" autocomplete="email" placeholder="example@example.com">
+        <p class="err">メールアドレスの形式をご確認ください。</p>
+      </div>
+
+      <div class="fld">
+        <label class="ttl" for="birth">生年月日<span class="opt">任意</span></label>
+        <input type="date" id="birth" name="birth">
+      </div>
+
+      <div class="fld">
+        <label class="ttl" for="menu">ご相談内容<span class="opt">任意</span></label>
+        <select id="menu" name="menu">
+          <option value="">選択してください</option>
+          <option>インプラントの相談</option>
+          <option>むし歯・歯の痛み</option>
+          <option>歯ぐきの腫れ・出血</option>
+          <option>入れ歯の相談</option>
+          <option>詰め物・被せ物が取れた</option>
+          <option>クリーニング・定期検診</option>
+          <option>その他</option>
+        </select>
+      </div>
+
+      <div class="fld">
+        <label class="ttl" for="message">ご要望・お伝えになりたいこと<span class="opt">任意</span></label>
+        <textarea id="message" name="message" placeholder="例）右下の奥歯が1週間ほど痛みます。インプラントの費用も相談したいです。"></textarea>
+      </div>
+
+      <div class="fld" id="f-agree">
+        <label class="ttl">同意事項<span class="req">必須</span></label>
+        <div class="checks">
+          <label><input type="checkbox" id="agree" name="agree">この時点では予約が確定しないことを理解しました</label>
+        </div>
+        <p class="err">同意にチェックをお願いします。</p>
+      </div>
+
+      <div class="notice">
+        <b>ご注意</b>　送信された時点ではご予約は確定していません。医院で内容を確認のうえ、
+        診療時間内にお電話またはメールでご連絡し、そのご連絡をもってご予約の確定となります。<br>
+        お急ぎの場合、痛みが強い場合は <a href="tel:0528513788">052-851-3788</a> へお電話ください。
+      </div>
+
+      <div class="submit-area">
+        <button type="submit" class="btn-pill">入力内容を確認する</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============ STEP3 確認 ============ -->
+  <section id="step3" class="hide">
+    <h2 class="sec">ご入力内容の確認</h2>
+    <p class="lead">内容をご確認のうえ、よろしければ送信してください。</p>
+    <table class="confirm-list" id="confirmTable"></table>
+    <div class="notice">
+      <b>この送信ではご予約は確定しません。</b>　医院からのご連絡をもって確定となります。
+    </div>
+    <div class="submit-area">
+      <button type="button" class="btn-pill is-orange" id="doSubmit">この内容で送信する</button>
+      <p><button type="button" class="btn-s gray" id="backTo2">入力内容を修正する</button></p>
+    </div>
+  </section>
+
+  <!-- ============ STEP4 完了 ============ -->
+  <section id="step4" class="hide">
+    <div class="done-box">
+      <div class="mark">✓</div>
+      <h2>ご予約の申し込みを受け付けました</h2>
+      <p>受付番号</p>
+      <div class="done-id" id="doneId"></div>
+      <p id="doneWhen"></p>
+      <div class="notice" style="text-align:left">
+        <b>まだご予約は確定していません。</b>　医院で内容を確認のうえ、診療時間内にご連絡いたします。<br>
+        ご連絡は <strong>翌診療日まで</strong>にいたします。それまでにご連絡がない場合はお手数ですが
+        <a href="tel:0528513788">052-851-3788</a> までお問い合わせください。
+      </div>
+      <p>
+        <a class="btn-pill is-ghost" href="admin.html">医院側にどう届いたか見る</a>
+      </p>
+      <p style="margin-top:18px"><button type="button" class="btn-s gray" id="again">もう一度デモを試す</button></p>
+    </div>
+  </section>
+
+</div>
+
+<script src="assets/store.js"></script>
+<script src="assets/patient.js"></script>
+</body>
+</html>

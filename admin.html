@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>予約管理（医院側）｜かすや歯科医院（確認用デモ）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="adm">
+
+<div class="demo-bar">
+  <strong>確認用デモ</strong>　医院側の管理画面のイメージです。本番では WordPress の管理画面の中に入ります。
+  <a href="index.html">デモの入口へ</a>
+  <a href="patient.html">患者側の画面を見る</a>
+</div>
+
+<div class="adm-bar">
+  <strong>かすや歯科医院</strong>
+  <span>予約管理</span>
+  <span class="who">ログイン中：受付スタッフ</span>
+</div>
+
+<div class="adm-body">
+  <nav class="adm-nav" role="tablist">
+    <button type="button" role="tab" data-pane="dash" aria-selected="true">ダッシュボード</button>
+    <button type="button" role="tab" data-pane="list">予約一覧<span class="badge hide" id="navBadge">0</span></button>
+    <button type="button" role="tab" data-pane="cal">受付状況カレンダー</button>
+    <button type="button" role="tab" data-pane="set">設定</button>
+  </nav>
+
+  <main class="adm-main">
+
+    <!-- ============ ダッシュボード ============ -->
+    <section id="pane-dash">
+      <h1>ダッシュボード</h1>
+      <p class="sub-note">患者側の画面から申し込みが入ると、ここに反映されます。</p>
+
+      <div class="kpis">
+        <div class="kpi is-new"><div class="n" id="kNew">0</div><div class="l">未対応の申し込み</div></div>
+        <div class="kpi"><div class="n" id="kToday">0</div><div class="l">本日受け付けた件数</div></div>
+        <div class="kpi"><div class="n" id="kConfirmed">0</div><div class="l">確定済み</div></div>
+        <div class="kpi"><div class="n" id="kAll">0</div><div class="l">累計</div></div>
+      </div>
+
+      <div class="card">
+        <h2>直近の申し込み</h2>
+        <div class="tbl-scroll"><table class="data" id="recentTable"></table></div>
+      </div>
+
+      <div class="card">
+        <h2>デモの操作</h2>
+        <p style="font-size:14px;margin:0 0 12px">
+          説明用にサンプルの申し込みを入れたり、入力内容をまっさらに戻したりできます。
+        </p>
+        <button type="button" class="btn-s solid" id="seedBtn">サンプルの申し込みを3件入れる</button>
+        <button type="button" class="btn-s gray" id="resetBtn">デモを初期状態に戻す</button>
+      </div>
+    </section>
+
+    <!-- ============ 予約一覧 ============ -->
+    <section id="pane-list" class="hide">
+      <h1>予約一覧</h1>
+      <p class="sub-note">内容を確認して患者さんへ連絡したら「確定にする」を押します。本番ではここから確定メール／SMSを送れます。</p>
+
+      <div class="card">
+        <div style="margin-bottom:12px">
+          <label style="font-size:14px;font-weight:700;margin-right:8px">表示：</label>
+          <select id="filterStatus" style="padding:7px 10px;font-family:inherit;font-size:14px">
+            <option value="all">すべて</option>
+            <option value="new">未対応のみ</option>
+            <option value="confirmed">確定済みのみ</option>
+            <option value="cancelled">キャンセルのみ</option>
+          </select>
+        </div>
+        <div class="tbl-scroll"><table class="data" id="listTable"></table></div>
+      </div>
+    </section>
+
+    <!-- ============ 受付状況カレンダー ============ -->
+    <section id="pane-cal" class="hide">
+      <h1>受付状況カレンダー</h1>
+      <p class="sub-note">
+        日付をクリックするたびに <b>○受付中 → △お問い合わせ → ×受付不可 → 自動</b> と切り替わります。
+        患者側のカレンダーにそのまま反映されます。
+      </p>
+
+      <div class="card">
+        <div class="cal-head">
+          <button type="button" class="cal-nav" id="aPrev">‹</button>
+          <strong id="aCalLabel"></strong>
+          <button type="button" class="cal-nav" id="aNext">›</button>
+        </div>
+        <table class="cal adm-cal">
+          <thead><tr><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th class="sat">土</th><th class="sun">日</th></tr></thead>
+          <tbody id="aCalBody"></tbody>
+        </table>
+        <div class="cal-legend">
+          <span class="ok"><b>○</b> 受付中</span>
+          <span class="few"><b>△</b> 残りわずか／お問い合わせ</span>
+          <span class="ng"><b>×</b> 受付不可</span>
+          <span>薄い黄色＝手動で指定した日</span>
+        </div>
+        <p style="font-size:13px;color:#6b7280;margin-top:14px">
+          休診曜日・祝日は設定から自動で×になります。ここで触る必要はありません。
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>臨時休診日</h2>
+        <p style="font-size:14px;margin:0 0 10px">学会・研修・設備工事などで休む日をここに足します。患者側では選べなくなります。</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input type="date" id="tempDate" style="padding:8px 10px;border:1px solid #b9c4ce;font-family:inherit;font-size:15px">
+          <button type="button" class="btn-s solid" id="addTemp">臨時休診日に追加</button>
+        </div>
+        <div class="chip-list" id="tempList"></div>
+      </div>
+    </section>
+
+    <!-- ============ 設定 ============ -->
+    <section id="pane-set" class="hide">
+      <h1>設定</h1>
+      <p class="sub-note">本番では、この画面を受付スタッフが触れる形にします。</p>
+
+      <div class="card">
+        <h2>予約の受け方</h2>
+        <div class="set-row">
+          <label class="ttl">方式</label>
+          <div class="wd-pick">
+            <label><input type="radio" name="sMode" value="day">A案：日にちだけ（○△×）</label>
+            <label><input type="radio" name="sMode" value="slot">B案：時間枠まで選ばせる</label>
+          </div>
+          <p class="note">A案は枠の在庫を持ちません。B案は枠ごとに定員を持ち、埋まると自動で締め切ります。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>休診の設定</h2>
+        <div class="set-row">
+          <label class="ttl">休診曜日</label>
+          <div class="wd-pick" id="wdPick"></div>
+          <p class="note">現在の設定：日曜・木曜（木曜は手術日のため一般診療は休診）</p>
+        </div>
+        <div class="set-row">
+          <label class="ttl"><input type="checkbox" id="sHoliday"> 祝日を休診にする</label>
+          <p class="note">祝日は自動計算します（振替休日・国民の休日・春分秋分を含む）。毎年の更新作業は不要です。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>診療時間</h2>
+        <div class="set-grid">
+          <div class="set-row"><label class="ttl">午前　開始</label><input type="time" id="sAmStart"></div>
+          <div class="set-row"><label class="ttl">午前　終了</label><input type="time" id="sAmEnd"></div>
+          <div class="set-row"><label class="ttl">午後　開始</label><input type="time" id="sPmStart"></div>
+          <div class="set-row"><label class="ttl">午後　終了</label><input type="time" id="sPmEnd"></div>
+          <div class="set-row"><label class="ttl">土曜の午後　終了</label><input type="time" id="sSatPmEnd"><p class="note">土曜だけ早く終わる場合</p></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>受付の範囲（B案の枠設定を含む）</h2>
+        <div class="set-grid">
+          <div class="set-row"><label class="ttl">何日先から受け付けるか</label><input type="number" id="sLead" min="0" max="14"><p class="note">1＝翌日から。0にすると当日予約も受け付けます</p></div>
+          <div class="set-row"><label class="ttl">何日先まで受け付けるか</label><input type="number" id="sRange" min="7" max="180"><p class="note">日数</p></div>
+          <div class="set-row"><label class="ttl">1枠の長さ（分）</label><input type="number" id="sSlot" min="10" max="120" step="5"><p class="note">B案のみ</p></div>
+          <div class="set-row"><label class="ttl">同じ時間に受けられる人数</label><input type="number" id="sCap" min="1" max="10"><p class="note">B案のみ。チェアの台数に合わせます</p></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>通知</h2>
+        <div class="set-row">
+          <label class="ttl">申し込みの通知先メール</label>
+          <input type="email" id="sMail">
+          <p class="note">本番ではここに加えて Chatwork／LINE への通知も付けられます（メールが届かない事故への備え）。</p>
+        </div>
+      </div>
+
+      <div class="save-bar">
+        <button type="button" class="btn-pill" id="saveSet">設定を保存</button>
+        <button type="button" class="btn-s gray" id="revertSet" style="margin-left:10px">変更を取り消す</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="assets/store.js"></script>
+<script src="assets/admin.js"></script>
+</body>
+</html>
