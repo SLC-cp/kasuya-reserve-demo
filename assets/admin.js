@@ -562,7 +562,7 @@
         message: '右下の奥歯を失ってそのままにしています。費用もあわせて相談したいです。' },
       { date: d2, slot: '14:00', time1: null, time2: null, anytime: false, confirmedAt: null,
         mode: 'slot', visitType: '2回目以降（再診）',
-        name: '鈴木　一郎', kana: 'スズキ　イチロウ', tel: '052-000-1111', email: '',
+        name: '鈴木　一郎', kana: 'スズキ　イチロウ', tel: '052-000-1111', email: 'ichiro@example.com',
         birth: '', menu: 'クリーニング・定期検診', message: '' },
       { date: d3, slot: null, time1: null, time2: null, anytime: true, confirmedAt: null,
         mode: 'day', visitType: '初めて（初診）',

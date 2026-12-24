@@ -245,7 +245,11 @@
     ok = setErr('f-kana', !$('kana').value.trim()) && ok;
     ok = setErr('f-tel', !/^[0-9\-+() ]{10,}$/.test($('tel').value.trim())) && ok;
     var mail = $('email').value.trim();
-    ok = setErr('f-email', mail !== '' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) && ok;
+    ok = setErr('f-email', !mail, 'メールアドレスをご入力ください。') && ok;
+    if (mail) {
+      ok = setErr('f-email', !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail),
+        'メールアドレスの形式をご確認ください。') && ok;
+    }
     ok = setErr('f-agree', !$('agree').checked) && ok;
     if (!ok) {
       var first = document.querySelector('.fld.has-err');
@@ -299,10 +303,10 @@
     var saved = S.addBooking(entry);
     $('doneId').textContent = saved.id;
     $('doneWhen').textContent = pickedText();
-    $('doneMail').innerHTML = saved.email
-      ? '受付の控えを <strong>' + escapeHtml(saved.email) + '</strong> 宛にお送りしました。'
-        + '<br>ご予約が確定しましたら、同じアドレスに確定のお知らせをお送りします。'
-      : 'メールアドレスのご入力がないため、<strong>お電話でご連絡いたします</strong>。';
+    $('doneMail').innerHTML = '受付の控えを <strong>' + escapeHtml(saved.email) + '</strong> 宛にお送りしました。'
+      + '<br>ご予約が確定しましたら、同じアドレスに確定のお知らせをお送りします。'
+      + '<br><small>しばらく経っても届かない場合は、迷惑メールフォルダをご確認のうえ、'
+      + 'お手数ですが <a href="tel:0528513788">052-851-3788</a> までお問い合わせください。</small>';
     data = S.load();
     goStep(4);
   });
