@@ -24,7 +24,61 @@
       satPmEnd: '17:00',        // 土曜の午後は 17:00 まで
       slotMinutes: 30,          // B案の枠の長さ
       capacity: 2,              // 同時に受けられる人数（チェア数）
-      notifyEmail: 'reserve@example.com'
+      notifyEmail: 'reserve@example.com',
+      clinicName: 'かすや歯科医院',
+      clinicTel: '052-851-3788',
+      mailTemplates: {
+        ack: {
+          label: '受付の自動返信（患者さんへ）',
+          when: 'お申し込みを送信した直後に送られます',
+          subject: '【{{医院名}}】WEB予約のお申し込みを受け付けました',
+          body: '{{お名前}} 様\n\n'
+            + 'このたびは{{医院名}}へご予約のお申し込みをいただき、ありがとうございます。\n'
+            + '下記の内容で承りました。\n\n'
+            + '　受付番号　：{{受付番号}}\n'
+            + '　ご希望日時：{{ご希望}}\n'
+            + '　ご相談内容：{{ご相談内容}}\n\n'
+            + '※この時点ではご予約は確定しておりません。\n'
+            + '　内容を確認のうえ、診療時間内に改めてご連絡いたします。\n\n'
+            + 'お急ぎの場合、痛みが強い場合は、お手数ですがお電話にてご連絡ください。\n\n'
+            + '--------------------------------\n'
+            + '{{医院名}}\n'
+            + '電話 {{医院電話}}\n'
+            + '--------------------------------'
+        },
+        confirm: {
+          label: '確定のご連絡（患者さんへ）',
+          when: '管理画面で来院日時を確定したときに送られます',
+          subject: '【{{医院名}}】ご予約が確定しました（{{確定日時}}）',
+          body: '{{お名前}} 様\n\n'
+            + 'ご予約が確定しましたので、お知らせいたします。\n\n'
+            + '　ご来院日時：{{確定日時}}\n'
+            + '　受付番号　：{{受付番号}}\n\n'
+            + 'ご来院の際は、保険証をお持ちください。\n'
+            + 'お薬を飲んでいらっしゃる方は、お薬手帳もあわせてお持ちください。\n\n'
+            + 'ご都合が悪くなった場合は、お早めにお電話にてご連絡いただけますと助かります。\n\n'
+            + '--------------------------------\n'
+            + '{{医院名}}\n'
+            + '電話 {{医院電話}}\n'
+            + '--------------------------------'
+        },
+        notify: {
+          label: '申し込みの通知（医院へ）',
+          when: 'お申し込みが入ったときに医院のメールアドレスへ送られます',
+          subject: '【WEB予約】{{お名前}} 様／{{ご希望}}',
+          body: 'WEB予約のお申し込みが入りました。\n\n'
+            + '　受付番号　：{{受付番号}}\n'
+            + '　お名前　　：{{お名前}}（{{フリガナ}}）\n'
+            + '　ご来院区分：{{来院区分}}\n'
+            + '　ご希望日時：{{ご希望}}\n'
+            + '　お電話　　：{{電話番号}}\n'
+            + '　メール　　：{{メールアドレス}}\n'
+            + '　ご相談内容：{{ご相談内容}}\n'
+            + '　ご要望・メモ：\n'
+            + '{{メモ}}\n\n'
+            + '管理画面で内容を確認し、来院日時を確定してください。'
+        }
+      }
     },
     dayStatus: {},              // 医院が手で上書きした日 { 'YYYY-MM-DD': 'open'|'few'|'closed' }
     bookings: []
@@ -43,6 +97,16 @@
     if (!data || typeof data !== 'object') data = clone(DEFAULTS);
     // 項目が増えたときのために既定値で埋める
     data.settings = Object.assign(clone(DEFAULTS.settings), data.settings || {});
+    // 文面は種類ごとに既定値へ重ねる（説明文は常に既定のものを使う）
+    var tpl = clone(DEFAULTS.settings.mailTemplates);
+    Object.keys(tpl).forEach(function (k) {
+      var saved = (data.settings.mailTemplates || {})[k];
+      if (saved) {
+        if (typeof saved.subject === 'string') tpl[k].subject = saved.subject;
+        if (typeof saved.body === 'string') tpl[k].body = saved.body;
+      }
+    });
+    data.settings.mailTemplates = tpl;
     data.dayStatus = data.dayStatus || {};
     data.bookings = data.bookings || [];
     return data;
@@ -248,7 +312,60 @@
     return b;
   }
 
+  /* ------------------------- メールの文面 -------------------------
+     本番では WordPress 側で同じ差し込みをして wp_mail で送る。
+  ---------------------------------------------------------------- */
+
+  var MAIL_TAGS = [
+    '{{医院名}}', '{{医院電話}}', '{{お名前}}', '{{フリガナ}}', '{{受付番号}}',
+    '{{ご希望}}', '{{確定日時}}', '{{ご相談内容}}', '{{来院区分}}',
+    '{{電話番号}}', '{{メールアドレス}}', '{{メモ}}'
+  ];
+
+  // 患者が申し込んだ内容（あくまで希望）
+  function wishTextOf(b) {
+    if (b.slot) return formatJp(b.date) + '　' + b.slot + '〜';
+    if (b.anytime) return formatJp(b.date) + '　時間おまかせ';
+    var t = '第1希望 ' + (b.time1 || '—');
+    if (b.time2) t += '／第2希望 ' + b.time2;
+    return formatJp(b.date) + '　' + t;
+  }
+
+  // 医院が確定した日時。確定するまでは空
+  function confirmedTextOf(b, override) {
+    var v = override || b.confirmedAt;
+    if (!v) return '';
+    var p = v.split(' ');
+    return formatJp(p[0]) + '　' + p[1] + '〜';
+  }
+
+  // 差し込みタグを実際の値に置き換える
+  function fillTemplate(text, b, settings, confirmOverride) {
+    var map = {
+      '医院名': settings.clinicName,
+      '医院電話': settings.clinicTel,
+      'お名前': b.name,
+      'フリガナ': b.kana,
+      '受付番号': b.id,
+      'ご希望': wishTextOf(b),
+      '確定日時': confirmedTextOf(b, confirmOverride) || '（未確定）',
+      'ご相談内容': b.menu || '（未選択）',
+      '来院区分': b.visitType,
+      '電話番号': b.tel,
+      'メールアドレス': b.email || '（未入力）',
+      'メモ': (b.message && b.message.trim()) ? b.message : '（記載なし）'
+    };
+    return String(text).replace(/\{\{([^{}]+)\}\}/g, function (m, key) {
+      var k = key.trim();
+      return Object.prototype.hasOwnProperty.call(map, k) ? map[k] : m;
+    });
+  }
+
   global.ReserveStore = {
+    MAIL_TAGS: MAIL_TAGS,
+    wishTextOf: wishTextOf,
+    confirmedTextOf: confirmedTextOf,
+    fillTemplate: fillTemplate,
     KEY: KEY,
     DEFAULTS: DEFAULTS,
     load: load,

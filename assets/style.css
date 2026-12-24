@@ -537,6 +537,69 @@ table.data td.nowrap { white-space: nowrap; }
 .tag.memo { background: #ffeec2; color: #9a6800; }
 .tag.anytime-tag { background: #e8eaed; color: #5b6168; font-weight: 500; }
 
+/* 確定時に送られる文面 */
+.ce-mail { margin-top: 16px; }
+.ce-mail-head { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+.ce-mail-head.ok { color: #1a7a42; }
+.ce-mail-head.ng { color: #c0392b; }
+.ce-mail-box { background: #fff; border: 1px solid var(--line); max-width: 680px; }
+.ce-mail-subj {
+  border-bottom: 1px solid var(--line);
+  background: #f4f7fa;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.ce-mail-body {
+  margin: 0;
+  padding: 12px;
+  font-family: var(--font);
+  font-size: 13.5px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.tag.telonly { background: #fde7e7; color: #b23030; }
+
+/* メール文面の編集 */
+.tpl-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.tpl-tabs button {
+  border: 2px solid var(--line);
+  background: #fff;
+  padding: 8px 14px;
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gray);
+  cursor: pointer;
+}
+.tpl-tabs button[aria-selected="true"] { border-color: var(--blue); color: var(--blue); background: var(--blue-pale); }
+.tpl-when { font-size: 13px; color: var(--gray); margin: 0 0 16px; }
+#tplSubject { width: 100%; }
+#tplBody {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #b9c4ce;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.8;
+  resize: vertical;
+}
+.tpl-help { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 12px; }
+.tpl-help strong { font-size: 14px; }
+.tag-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tag-chip {
+  border: 1px solid var(--blue-light);
+  background: var(--blue-pale);
+  color: var(--blue);
+  font-family: var(--font);
+  font-size: 13px;
+  padding: 3px 9px;
+  cursor: pointer;
+}
+.tag-chip:hover { background: var(--blue); color: #fff; }
+.tpl-preview { margin-top: 16px; border-top: 1px dashed var(--line); padding-top: 14px; }
+
 .ce-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .ce-form strong { font-size: 15px; }
 .ce-form input[type="date"],

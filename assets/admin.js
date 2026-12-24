@@ -26,21 +26,8 @@
     });
   }
 
-  /* 患者が申し込んだ内容（あくまで希望） */
-  function wishText(b) {
-    if (b.slot) return S.formatJp(b.date) + '　' + b.slot + '〜';
-    if (b.anytime) return S.formatJp(b.date) + '　時間おまかせ';
-    var t = '第1希望 ' + (b.time1 || '—');
-    if (b.time2) t += '／第2希望 ' + b.time2;
-    return S.formatJp(b.date) + '　' + t;
-  }
-
-  /* 医院が確定した日時。確定するまでは空 */
-  function confirmedText(b) {
-    if (!b.confirmedAt) return '';
-    var p = b.confirmedAt.split(' ');
-    return S.formatJp(p[0]) + '　' + p[1] + '〜';
-  }
+  var wishText = S.wishTextOf;
+  var confirmedText = S.confirmedTextOf;
 
   /* 確定時刻の初期値（第1希望、B案は選ばれた枠） */
   function defaultConfirmTime(b) {
@@ -69,6 +56,9 @@
       ['dash', 'list', 'cal', 'set'].forEach(function (p) {
         $('pane-' + p).classList.toggle('hide', p !== b.dataset.pane);
       });
+      // 他のタブでの変更を拾うため、開くたびに描き直す
+      if (b.dataset.pane === 'dash') renderDash();
+      if (b.dataset.pane === 'list') renderList();
       if (b.dataset.pane === 'cal') renderAdminCal();
       if (b.dataset.pane === 'set') fillSettings();
       window.scrollTo(0, 0);
@@ -136,7 +126,9 @@
         + '<td class="nowrap">' + escapeHtml(b.name) + '<br><small style="color:#6b7280">' + escapeHtml(b.kana) + '</small></td>'
         + '<td class="nowrap">' + (b.visitType.indexOf('初') === 0 ? '<span class="tag first">初診</span>' : '<span class="tag repeat">再診</span>') + '</td>'
         + '<td class="nowrap"><a href="tel:' + escapeHtml(b.tel) + '">' + escapeHtml(b.tel) + '</a>'
-        + (b.email ? '<br><small style="color:#6b7280">' + escapeHtml(b.email) + '</small>' : '') + '</td>'
+        + (b.email
+            ? '<br><small style="color:#6b7280">' + escapeHtml(b.email) + '</small>'
+            : '<br><span class="tag telonly">メールなし・電話のみ</span>') + '</td>'
         + '<td class="nowrap">' + statusTag(b.status) + '</td>'
         + '<td class="nowrap">'
         + (b.status !== 'confirmed' ? '<button type="button" class="btn-s solid js-confirm">確定にする</button> ' : '<button type="button" class="btn-s js-confirm">日時を変更</button> ')
@@ -174,7 +166,19 @@
           + '<button type="button" class="btn-s solid js-cok">この日時で確定</button>'
           + '<button type="button" class="btn-s gray js-ccancel">やめる</button>'
           + '</div>'
-          + '<p class="note">確定した日時は一覧に残り、本番ではこの日時を入れた確定のご連絡（メール／SMS）が患者さんに届きます。</p>'
+
+          // 確定したときに実際に送られる文面。メールが無い方は読み上げ用として出す
+          + '<div class="ce-mail">'
+          + (b.email
+              ? '<p class="ce-mail-head ok">確定すると、この内容が <strong>' + escapeHtml(b.email) + '</strong> に送られます</p>'
+              : '<p class="ce-mail-head ng">メールアドレスのご登録がありません。'
+                + '<strong><a href="tel:' + escapeHtml(b.tel) + '">' + escapeHtml(b.tel) + '</a></strong> へお電話し、下記の内容をお伝えください</p>')
+          + '<div class="ce-mail-box">'
+          + '<div class="ce-mail-subj js-msubj"></div>'
+          + '<pre class="ce-mail-body js-mbody"></pre>'
+          + '</div>'
+          + '<p class="note">文面は「設定」の<strong>メールの文面</strong>から変更できます。</p>'
+          + '</div>'
           + '</div></td></tr>';
       }
 
@@ -209,20 +213,37 @@
     var box = $('listTable').querySelector('.confirm-row');
     if (box) {
       var cid = box.dataset.cid;
+      var target = data.bookings.filter(function (x) { return x.id === cid; })[0];
+      var dEl = box.querySelector('.js-cdate');
+      var tEl = box.querySelector('.js-ctime');
+
+      // 入力中の日時でプレビューを更新する
+      function refreshMail() {
+        var tpl = data.settings.mailTemplates.confirm;
+        var when = (dEl.value && tEl.value) ? dEl.value + ' ' + tEl.value : null;
+        box.querySelector('.js-msubj').textContent =
+          '件名：' + S.fillTemplate(tpl.subject, target, data.settings, when);
+        box.querySelector('.js-mbody').textContent =
+          S.fillTemplate(tpl.body, target, data.settings, when);
+      }
+      refreshMail();
+      dEl.addEventListener('change', refreshMail);
+      tEl.addEventListener('change', refreshMail);
+      tEl.addEventListener('input', refreshMail);
+
       box.querySelector('.js-ccancel').addEventListener('click', function () {
         confirmingId = null;
         renderList();
       });
       box.querySelector('.js-cok').addEventListener('click', function () {
-        var d = box.querySelector('.js-cdate').value;
-        var t = box.querySelector('.js-ctime').value;
+        var d = dEl.value, t = tEl.value;
         if (!d || !t) { toast('日付と時刻を入れてください'); return; }
-        confirmBooking(cid, d + ' ' + t);
+        confirmBooking(cid, d + ' ' + t, !!target.email);
       });
     }
   }
 
-  function confirmBooking(id, when) {
+  function confirmBooking(id, when, hasMail) {
     data = S.load();
     data.bookings.forEach(function (b) {
       if (b.id === id) {
@@ -235,7 +256,9 @@
     confirmingId = null;
     renderList();
     renderDash();
-    toast('来院日時を確定しました（本番ではこの日時で確定のご連絡が届きます）');
+    toast(hasMail
+      ? '来院日時を確定しました（本番ではこの内容の確定メールが送られます）'
+      : '来院日時を確定しました。メールの登録がないため、お電話でのご連絡をお願いします');
   }
 
   function setStatus(id, st) {
@@ -369,6 +392,88 @@
     toast('臨時休診日に追加しました');
   });
 
+  /* ----------------------- メール文面の編集 ----------------------- */
+  var tplKey = 'ack';
+  var tplDraft = null;   // 保存を押すまでの下書き
+
+  // プレビュー用のサンプル（実際の申し込みがあればそれを使う）
+  function sampleBooking() {
+    if (data.bookings.length) return data.bookings[0];
+    return {
+      id: 'R0000SAMPLE', name: '山田　花子', kana: 'ヤマダ　ハナコ',
+      tel: '090-1234-5678', email: 'hanako@example.com',
+      date: S.ymd(S.addDays(S.today(), 3)), slot: null,
+      time1: '10:00', time2: '10:30', anytime: false, confirmedAt: null,
+      visitType: '初めて（初診）', menu: 'インプラントの相談',
+      message: '右下の奥歯を失ってそのままにしています。'
+    };
+  }
+
+  function stashTpl() {
+    if (!tplDraft) return;
+    tplDraft[tplKey].subject = $('tplSubject').value;
+    tplDraft[tplKey].body = $('tplBody').value;
+  }
+
+  function renderTplTabs() {
+    $('tplTabs').innerHTML = Object.keys(tplDraft).map(function (k) {
+      return '<button type="button" data-k="' + k + '"' + (k === tplKey ? ' aria-selected="true"' : '') + '>'
+        + escapeHtml(tplDraft[k].label) + '</button>';
+    }).join('');
+    Array.prototype.forEach.call($('tplTabs').querySelectorAll('button'), function (b) {
+      b.addEventListener('click', function () {
+        stashTpl();
+        tplKey = b.dataset.k;
+        renderTplTabs();
+        loadTpl();
+      });
+    });
+  }
+
+  function loadTpl() {
+    var t = tplDraft[tplKey];
+    $('tplWhen').textContent = t.when;
+    $('tplSubject').value = t.subject;
+    $('tplBody').value = t.body;
+    $('tplPreviewBox').classList.add('hide');
+  }
+
+  function renderTplTags() {
+    $('tplTags').innerHTML = S.MAIL_TAGS.map(function (t) {
+      return '<button type="button" class="tag-chip" data-t="' + escapeHtml(t) + '">' + escapeHtml(t) + '</button>';
+    }).join('');
+    Array.prototype.forEach.call($('tplTags').querySelectorAll('.tag-chip'), function (b) {
+      b.addEventListener('click', function () {
+        var ta = $('tplBody');
+        var s = ta.selectionStart, e = ta.selectionEnd;
+        ta.value = ta.value.slice(0, s) + b.dataset.t + ta.value.slice(e);
+        ta.focus();
+        ta.selectionStart = ta.selectionEnd = s + b.dataset.t.length;
+      });
+    });
+  }
+
+  $('tplPreview').addEventListener('click', function () {
+    stashTpl();
+    var s = Object.assign({}, data.settings, {
+      clinicName: $('sClinicName').value || data.settings.clinicName,
+      clinicTel: $('sClinicTel').value || data.settings.clinicTel
+    });
+    var b = sampleBooking();
+    var when = b.confirmedAt || (b.date + ' ' + (b.slot || b.time1 || '10:00'));
+    $('tplPvSubject').textContent = '件名：' + S.fillTemplate(tplDraft[tplKey].subject, b, s, when);
+    $('tplPvBody').textContent = S.fillTemplate(tplDraft[tplKey].body, b, s, when);
+    $('tplPreviewBox').classList.remove('hide');
+  });
+
+  $('tplReset').addEventListener('click', function () {
+    var def = S.DEFAULTS.settings.mailTemplates[tplKey];
+    tplDraft[tplKey].subject = def.subject;
+    tplDraft[tplKey].body = def.body;
+    loadTpl();
+    toast('この文面を初期状態に戻しました（保存するまで反映されません）');
+  });
+
   /* --------------------------- 設定 --------------------------- */
   function fillSettings() {
     data = S.load();
@@ -390,6 +495,13 @@
     $('sSlot').value = s.slotMinutes;
     $('sCap').value = s.capacity;
     $('sMail').value = s.notifyEmail;
+    $('sClinicName').value = s.clinicName;
+    $('sClinicTel').value = s.clinicTel;
+
+    tplDraft = JSON.parse(JSON.stringify(s.mailTemplates));
+    renderTplTabs();
+    renderTplTags();
+    loadTpl();
   }
 
   $('saveSet').addEventListener('click', function () {
@@ -409,8 +521,17 @@
     s.slotMinutes = Number($('sSlot').value);
     s.capacity = Number($('sCap').value);
     s.notifyEmail = $('sMail').value;
+    s.clinicName = $('sClinicName').value;
+    s.clinicTel = $('sClinicTel').value;
+
+    stashTpl();
+    Object.keys(tplDraft).forEach(function (k) {
+      s.mailTemplates[k].subject = tplDraft[k].subject;
+      s.mailTemplates[k].body = tplDraft[k].body;
+    });
+
     S.save(data);
-    toast('設定を保存しました。患者側の画面に反映されます');
+    toast('設定を保存しました。患者側の画面とメールの文面に反映されます');
   });
 
   $('revertSet').addEventListener('click', function () {

@@ -175,12 +175,70 @@
       </div>
 
       <div class="card">
-        <h2>通知</h2>
-        <div class="set-row">
-          <label class="ttl">申し込みの通知先メール</label>
-          <input type="email" id="sMail">
-          <p class="note">本番ではここに加えて Chatwork／LINE への通知も付けられます（メールが届かない事故への備え）。</p>
+        <h2>医院の情報・通知先</h2>
+        <div class="set-grid">
+          <div class="set-row">
+            <label class="ttl">医院名</label>
+            <input type="text" id="sClinicName">
+            <p class="note">メールの文面に差し込まれます</p>
+          </div>
+          <div class="set-row">
+            <label class="ttl">電話番号</label>
+            <input type="text" id="sClinicTel">
+          </div>
+          <div class="set-row">
+            <label class="ttl">申し込みの通知先メール</label>
+            <input type="email" id="sMail">
+            <p class="note">本番ではここに加えて Chatwork／LINE への通知も付けられます（メールが届かない事故への備え）</p>
+          </div>
         </div>
+      </div>
+
+      <div class="card">
+        <h2>メールの文面</h2>
+        <p style="font-size:14px;margin:0 0 14px">
+          患者さんに届くメールと、医院に届く通知の文面です。医院側で自由に書き換えられます。
+        </p>
+
+        <div class="tpl-tabs" id="tplTabs"></div>
+        <p class="tpl-when" id="tplWhen"></p>
+
+        <div class="set-row">
+          <label class="ttl" for="tplSubject">件名</label>
+          <input type="text" id="tplSubject">
+        </div>
+        <div class="set-row">
+          <label class="ttl" for="tplBody">本文</label>
+          <textarea id="tplBody" rows="18" spellcheck="false"></textarea>
+        </div>
+
+        <div class="tpl-help">
+          <strong>差し込みできる項目</strong>
+          <p class="note">クリックすると本文のカーソル位置に挿入されます。送信時に実際の値に置き換わります。</p>
+          <div class="tag-chips" id="tplTags"></div>
+        </div>
+
+        <div style="margin-top:14px">
+          <button type="button" class="btn-s" id="tplPreview">送信される内容を確認</button>
+          <button type="button" class="btn-s gray" id="tplReset">この文面を初期状態に戻す</button>
+        </div>
+
+        <div class="tpl-preview hide" id="tplPreviewBox">
+          <p class="note" style="margin-top:0">サンプルの申し込みを当てはめた表示です。</p>
+          <div class="ce-mail-box">
+            <div class="ce-mail-subj" id="tplPvSubject"></div>
+            <pre class="ce-mail-body" id="tplPvBody"></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>メールアドレスが未入力の方について</h2>
+        <p style="font-size:14px;margin:0">
+          予約フォームのメールアドレスは<strong>任意</strong>です。ご入力がない場合は確定メールを送れないため、
+          予約一覧に「メールなし・電話のみ」と表示し、確定の画面にはお電話でお伝えいただく文面を出します。
+          メールアドレスを必須にすることもできますが、その分お申し込みの件数は減ります。
+        </p>
       </div>
 
       <div class="save-bar">

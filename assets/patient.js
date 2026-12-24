@@ -299,6 +299,10 @@
     var saved = S.addBooking(entry);
     $('doneId').textContent = saved.id;
     $('doneWhen').textContent = pickedText();
+    $('doneMail').innerHTML = saved.email
+      ? '受付の控えを <strong>' + escapeHtml(saved.email) + '</strong> 宛にお送りしました。'
+        + '<br>ご予約が確定しましたら、同じアドレスに確定のお知らせをお送りします。'
+      : 'メールアドレスのご入力がないため、<strong>お電話でご連絡いたします</strong>。';
     data = S.load();
     goStep(4);
   });
