@@ -48,21 +48,28 @@
   }
 
   /* --------------------------- タブ --------------------------- */
-  Array.prototype.forEach.call(document.querySelectorAll('.adm-nav button'), function (b) {
-    b.addEventListener('click', function () {
-      Array.prototype.forEach.call(document.querySelectorAll('.adm-nav button'), function (x) {
-        x.setAttribute('aria-selected', String(x === b));
-      });
-      ['dash', 'list', 'cal', 'set'].forEach(function (p) {
-        $('pane-' + p).classList.toggle('hide', p !== b.dataset.pane);
-      });
-      // 他のタブでの変更を拾うため、開くたびに描き直す
-      if (b.dataset.pane === 'dash') renderDash();
-      if (b.dataset.pane === 'list') renderList();
-      if (b.dataset.pane === 'cal') renderAdminCal();
-      if (b.dataset.pane === 'set') fillSettings();
-      window.scrollTo(0, 0);
+  var PANES = ['dash', 'list', 'cal', 'mail', 'set'];
+
+  function showPane(name) {
+    // 編集途中の文面を失わないよう、タブを移る前に控えておく
+    if (tplDraft && $('tplBody')) stashTpl();
+
+    Array.prototype.forEach.call(document.querySelectorAll('.adm-nav button'), function (x) {
+      x.setAttribute('aria-selected', String(x.dataset.pane === name));
     });
+    PANES.forEach(function (p) {
+      $('pane-' + p).classList.toggle('hide', p !== name);
+    });
+    // 他のタブでの変更を拾うため、開くたびに描き直す
+    if (name === 'dash') renderDash();
+    if (name === 'list') renderList();
+    if (name === 'cal') renderAdminCal();
+    if (name === 'mail' || name === 'set') fillSettings();
+    window.scrollTo(0, 0);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.adm-nav button'), function (b) {
+    b.addEventListener('click', function () { showPane(b.dataset.pane); });
   });
 
   /* --------------------------- ダッシュボード --------------------------- */
@@ -177,7 +184,7 @@
           + '<div class="ce-mail-subj js-msubj"></div>'
           + '<pre class="ce-mail-body js-mbody"></pre>'
           + '</div>'
-          + '<p class="note">文面は「設定」の<strong>メールの文面</strong>から変更できます。</p>'
+          + '<p class="note">この文面は <button type="button" class="link-btn js-gomail">メールの文面</button> から変更できます。</p>'
           + '</div>'
           + '</div></td></tr>';
       }
@@ -230,6 +237,13 @@
       dEl.addEventListener('change', refreshMail);
       tEl.addEventListener('change', refreshMail);
       tEl.addEventListener('input', refreshMail);
+
+      box.querySelector('.js-gomail').addEventListener('click', function () {
+        showPane('mail');
+        tplKey = 'confirm';
+        renderTplTabs();
+        loadTpl();
+      });
 
       box.querySelector('.js-ccancel').addEventListener('click', function () {
         confirmingId = null;
@@ -498,13 +512,14 @@
     $('sClinicName').value = s.clinicName;
     $('sClinicTel').value = s.clinicTel;
 
-    tplDraft = JSON.parse(JSON.stringify(s.mailTemplates));
+    // 編集中の下書きがあれば残す（タブを行き来しても消えないように）
+    if (!tplDraft) tplDraft = JSON.parse(JSON.stringify(s.mailTemplates));
     renderTplTabs();
     renderTplTags();
     loadTpl();
   }
 
-  $('saveSet').addEventListener('click', function () {
+  function saveSettings() {
     data = S.load();
     var s = data.settings;
     s.mode = document.querySelector('input[name="sMode"]:checked').value;
@@ -531,12 +546,21 @@
     });
 
     S.save(data);
-    toast('設定を保存しました。患者側の画面とメールの文面に反映されます');
-  });
+    tplDraft = JSON.parse(JSON.stringify(s.mailTemplates));
+    toast('保存しました。患者側の画面とメールの文面に反映されます');
+  }
 
-  $('revertSet').addEventListener('click', function () {
+  function revertSettings() {
+    tplDraft = null;   // 保存済みの内容に戻す
     fillSettings();
     toast('変更を取り消しました');
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.js-save'), function (b) {
+    b.addEventListener('click', saveSettings);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.js-revert'), function (b) {
+    b.addEventListener('click', revertSettings);
   });
 
   /* --------------------------- デモ操作 --------------------------- */
@@ -581,6 +605,8 @@
     data = S.reset();
     S.save(data);
     openRow = null;
+    confirmingId = null;
+    tplDraft = null;
     viewMonth = S.today();
     renderDash();
     renderList();

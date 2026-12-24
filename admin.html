@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=6">
 </head>
 <body class="adm">
 
@@ -29,6 +29,7 @@
     <button type="button" role="tab" data-pane="dash" aria-selected="true">ダッシュボード</button>
     <button type="button" role="tab" data-pane="list">予約一覧<span class="badge hide" id="navBadge">0</span></button>
     <button type="button" role="tab" data-pane="cal">受付状況カレンダー</button>
+    <button type="button" role="tab" data-pane="mail">メールの文面</button>
     <button type="button" role="tab" data-pane="set">設定</button>
   </nav>
 
@@ -174,6 +175,17 @@
         </div>
       </div>
 
+      <div class="save-bar">
+        <button type="button" class="btn-pill js-save">設定を保存</button>
+        <button type="button" class="btn-s gray js-revert" style="margin-left:10px">変更を取り消す</button>
+      </div>
+    </section>
+
+    <!-- ============ メールの文面 ============ -->
+    <section id="pane-mail" class="hide">
+      <h1>メールの文面</h1>
+      <p class="sub-note">患者さんに届くメールと、医院に届く通知の文面です。自由に書き換えられます。</p>
+
       <div class="card">
         <h2>医院の情報・通知先</h2>
         <div class="set-grid">
@@ -195,9 +207,10 @@
       </div>
 
       <div class="card">
-        <h2>メールの文面</h2>
+        <h2>文面の編集</h2>
         <p style="font-size:14px;margin:0 0 14px">
-          患者さんに届くメールと、医院に届く通知の文面です。医院側で自由に書き換えられます。
+          編集したいメールを選んでから、件名と本文を書き換えてください。
+          書き換えたあとは、<strong>いちばん下の「設定を保存」</strong>を押すと反映されます。
         </p>
 
         <div class="tpl-tabs" id="tplTabs"></div>
@@ -247,8 +260,8 @@
       </div>
 
       <div class="save-bar">
-        <button type="button" class="btn-pill" id="saveSet">設定を保存</button>
-        <button type="button" class="btn-s gray" id="revertSet" style="margin-left:10px">変更を取り消す</button>
+        <button type="button" class="btn-pill js-save">設定を保存</button>
+        <button type="button" class="btn-s gray js-revert" style="margin-left:10px">変更を取り消す</button>
       </div>
     </section>
 
@@ -257,7 +270,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/store.js"></script>
-<script src="assets/admin.js"></script>
+<script src="assets/store.js?v=6"></script>
+<script src="assets/admin.js?v=6"></script>
 </body>
 </html>
