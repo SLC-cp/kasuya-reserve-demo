@@ -560,6 +560,42 @@ table.data td.nowrap { white-space: nowrap; }
   word-break: break-word;
 }
 .tag.telonly { background: #fde7e7; color: #b23030; }
+.tag.custom { background: #e7f0fb; color: #1c5f9e; }
+
+/* この方だけ文面を書き換えるとき */
+.ce-mail-edit .ce-mail-subj { padding: 6px; background: #f4f7fa; }
+.ce-mail-edit input.js-esubj {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid #b9c4ce;
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 700;
+  background: #fff;
+}
+.ce-mail-edit textarea.js-ebody {
+  width: 100%;
+  border: none;
+  border-top: 1px solid var(--line);
+  padding: 12px;
+  font-family: var(--font);
+  font-size: 13.5px;
+  line-height: 1.8;
+  resize: vertical;
+  display: block;
+}
+.ce-mail-edit textarea.js-ebody:focus { outline: 2px solid var(--blue-light); outline-offset: -2px; }
+.ce-mail-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.ce-stale {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #a06a00;
+  background: #fff;
+  border: 1px solid #e3c98a;
+  padding: 8px 12px;
+  max-width: 680px;
+}
 
 /* メール文面の編集 */
 .tpl-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }

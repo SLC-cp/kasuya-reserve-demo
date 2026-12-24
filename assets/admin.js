@@ -136,7 +136,8 @@
         + (b.email
             ? '<br><small style="color:#6b7280">' + escapeHtml(b.email) + '</small>'
             : '<br><span class="tag telonly">メールなし・電話のみ</span>') + '</td>'
-        + '<td class="nowrap">' + statusTag(b.status) + '</td>'
+        + '<td class="nowrap">' + statusTag(b.status)
+        + ((b.mailSubject || b.mailBody) ? '<br><span class="tag custom">文面を個別変更</span>' : '') + '</td>'
         + '<td class="nowrap">'
         + (b.status !== 'confirmed' ? '<button type="button" class="btn-s solid js-confirm">確定にする</button> ' : '<button type="button" class="btn-s js-confirm">日時を変更</button> ')
         + (b.status !== 'cancelled' ? '<button type="button" class="btn-s gray js-cancel">キャンセル</button>' : '')
@@ -146,6 +147,7 @@
       if (confirmingId === b.id) {
         var def = defaultConfirmTime(b);
         var hasMemo = !!(b.message && b.message.trim());
+        var isCustom = !!(b.mailBody || b.mailSubject);
         html += '<tr class="confirm-row" data-cid="' + b.id + '"><td colspan="' + COLS + '">'
           + '<div class="confirm-edit">'
 
@@ -177,14 +179,34 @@
           // 確定したときに実際に送られる文面。メールが無い方は読み上げ用として出す
           + '<div class="ce-mail">'
           + (b.email
-              ? '<p class="ce-mail-head ok">確定すると、この内容が <strong>' + escapeHtml(b.email) + '</strong> に送られます</p>'
+              ? '<p class="ce-mail-head ok">確定すると、この内容が <strong>' + escapeHtml(b.email) + '</strong> に送られます'
+                + (isCustom ? ' <span class="tag custom">この方だけ変更済み</span>' : '') + '</p>'
               : '<p class="ce-mail-head ng">メールアドレスのご登録がありません。'
                 + '<strong><a href="tel:' + escapeHtml(b.tel) + '">' + escapeHtml(b.tel) + '</a></strong> へお電話し、下記の内容をお伝えください</p>')
-          + '<div class="ce-mail-box">'
+
+          // 読むだけの表示
+          + '<div class="ce-mail-box js-mread">'
           + '<div class="ce-mail-subj js-msubj"></div>'
           + '<pre class="ce-mail-body js-mbody"></pre>'
           + '</div>'
-          + '<p class="note">この文面は <button type="button" class="link-btn js-gomail">メールの文面</button> から変更できます。</p>'
+
+          // この方だけ書き換えるとき
+          + '<div class="ce-mail-box ce-mail-edit hide js-medit-box">'
+          + '<div class="ce-mail-subj"><input type="text" class="js-esubj" aria-label="件名"></div>'
+          + '<textarea class="js-ebody" rows="14" spellcheck="false" aria-label="本文"></textarea>'
+          + '</div>'
+
+          + '<p class="ce-stale hide js-mstale">来院日時を変えました。この方だけの文面は自動では変わりません。'
+          + '<button type="button" class="link-btn js-mrebuild">いまの日時で作り直す</button></p>'
+
+          + '<p class="ce-mail-actions">'
+          + '<button type="button" class="btn-s js-medit">この方だけ文面を変える</button>'
+          + '<button type="button" class="btn-s gray js-mcancel hide">編集をやめる</button>'
+          + '<button type="button" class="btn-s gray js-mreset' + (isCustom ? '' : ' hide') + '">もとの文面に戻す</button>'
+          + '<button type="button" class="btn-s gray js-gomail">すべての方の文面を変える</button>'
+          + '</p>'
+          + '<p class="note">「この方だけ文面を変える」で書き換えた内容は、この申し込みにだけ使われます。'
+          + 'ほかの方の文面は変わりません。</p>'
           + '</div>'
           + '</div></td></tr>';
       }
@@ -195,6 +217,11 @@
           + '<dt>生年月日</dt><dd>' + escapeHtml(b.birth || '（未入力）') + '</dd>'
           + '<dt>ご要望</dt><dd>' + escapeHtml(b.message || '（未入力）') + '</dd>'
           + '<dt>申込方式</dt><dd>' + (b.mode === 'slot' ? 'B案（時間枠を選択）' : 'A案（日にち＋希望時間）') + '</dd>'
+          + ((b.mailSubject || b.mailBody)
+              ? '<dt>この方への文面</dt><dd><div class="ce-mail-box" style="max-width:620px">'
+                + '<div class="ce-mail-subj">件名：' + escapeHtml(b.mailSubject || '') + '</div>'
+                + '<pre class="ce-mail-body">' + escapeHtml(b.mailBody || '') + '</pre></div></dd>'
+              : '')
           + '</dl></td></tr>';
       }
     });
@@ -224,19 +251,98 @@
       var dEl = box.querySelector('.js-cdate');
       var tEl = box.querySelector('.js-ctime');
 
-      // 入力中の日時でプレビューを更新する
-      function refreshMail() {
-        var tpl = data.settings.mailTemplates.confirm;
-        var when = (dEl.value && tEl.value) ? dEl.value + ' ' + tEl.value : null;
-        box.querySelector('.js-msubj').textContent =
-          '件名：' + S.fillTemplate(tpl.subject, target, data.settings, when);
-        box.querySelector('.js-mbody').textContent =
-          S.fillTemplate(tpl.body, target, data.settings, when);
+      var editing = false;
+
+      function whenNow() {
+        return (dEl.value && tEl.value) ? dEl.value + ' ' + tEl.value : null;
       }
+
+      // テンプレートから組み立てた文面
+      function fromTemplate() {
+        var tpl = data.settings.mailTemplates.confirm;
+        var when = whenNow();
+        return {
+          subject: S.fillTemplate(tpl.subject, target, data.settings, when),
+          body: S.fillTemplate(tpl.body, target, data.settings, when)
+        };
+      }
+
+      // 実際に使う文面（この方だけの変更があればそちらを優先）
+      function currentMail() {
+        var t = fromTemplate();
+        return {
+          subject: target.mailSubject != null ? target.mailSubject : t.subject,
+          body: target.mailBody != null ? target.mailBody : t.body
+        };
+      }
+
+      function refreshMail() {
+        var m = currentMail();
+        box.querySelector('.js-msubj').textContent = '件名：' + m.subject;
+        box.querySelector('.js-mbody').textContent = m.body;
+      }
+
+      // 日時を変えたとき。この方だけの文面は古い日時のまま残るので知らせる
+      function onDateTimeChange() {
+        if (target.mailSubject != null || target.mailBody != null || editing) {
+          box.querySelector('.js-mstale').classList.remove('hide');
+        } else {
+          refreshMail();
+        }
+      }
+
+      function setEditing(on) {
+        editing = on;
+        box.querySelector('.js-mread').classList.toggle('hide', on);
+        box.querySelector('.js-medit-box').classList.toggle('hide', !on);
+        box.querySelector('.js-medit').classList.toggle('hide', on);
+        box.querySelector('.js-mcancel').classList.toggle('hide', !on);
+        if (on) {
+          var m = currentMail();
+          box.querySelector('.js-esubj').value = m.subject;
+          box.querySelector('.js-ebody').value = m.body;
+          box.querySelector('.js-ebody').focus();
+        }
+      }
+
       refreshMail();
-      dEl.addEventListener('change', refreshMail);
-      tEl.addEventListener('change', refreshMail);
-      tEl.addEventListener('input', refreshMail);
+      dEl.addEventListener('change', onDateTimeChange);
+      tEl.addEventListener('change', onDateTimeChange);
+      tEl.addEventListener('input', onDateTimeChange);
+
+      box.querySelector('.js-medit').addEventListener('click', function () { setEditing(true); });
+
+      box.querySelector('.js-mcancel').addEventListener('click', function () {
+        setEditing(false);
+        box.querySelector('.js-mstale').classList.add('hide');
+        refreshMail();
+      });
+
+      // いまの日時でテンプレートから作り直す
+      box.querySelector('.js-mrebuild').addEventListener('click', function () {
+        var t = fromTemplate();
+        if (editing) {
+          box.querySelector('.js-esubj').value = t.subject;
+          box.querySelector('.js-ebody').value = t.body;
+        } else {
+          target.mailSubject = t.subject;
+          target.mailBody = t.body;
+          refreshMail();
+        }
+        box.querySelector('.js-mstale').classList.add('hide');
+        toast('いまの日時で文面を作り直しました');
+      });
+
+      // この方だけの変更を捨てて、おおもとの文面に戻す
+      box.querySelector('.js-mreset').addEventListener('click', function () {
+        data = S.load();
+        data.bookings.forEach(function (x) {
+          if (x.id === cid) { x.mailSubject = null; x.mailBody = null; }
+        });
+        S.save(data);
+        renderList();
+        toast('おおもとの文面に戻しました');
+      });
 
       box.querySelector('.js-gomail').addEventListener('click', function () {
         showPane('mail');
@@ -252,18 +358,29 @@
       box.querySelector('.js-cok').addEventListener('click', function () {
         var d = dEl.value, t = tEl.value;
         if (!d || !t) { toast('日付と時刻を入れてください'); return; }
-        confirmBooking(cid, d + ' ' + t, !!target.email);
+        var custom = null;
+        if (editing) {
+          custom = {
+            subject: box.querySelector('.js-esubj').value,
+            body: box.querySelector('.js-ebody').value
+          };
+        }
+        confirmBooking(cid, d + ' ' + t, !!target.email, custom);
       });
     }
   }
 
-  function confirmBooking(id, when, hasMail) {
+  function confirmBooking(id, when, hasMail, custom) {
     data = S.load();
     data.bookings.forEach(function (b) {
       if (b.id === id) {
         b.confirmedAt = when;
         b.date = when.split(' ')[0];   // 日付が変わった場合も追従させる
         b.status = 'confirmed';
+        if (custom) {                  // この方だけの文面
+          b.mailSubject = custom.subject;
+          b.mailBody = custom.body;
+        }
       }
     });
     S.save(data);
